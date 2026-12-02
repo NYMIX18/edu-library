@@ -231,6 +231,27 @@ erDiagram
 
 Promotional deliveries are recorded per campaign and recipient, and only opted-in users are eligible. Support-chat limits are recorded separately in `support_ai_usage`; the diagram above shows `gemini_usage`, which tracks revision analyses.
 
+## Images and visual assets
+
+| File | Use |
+| --- | --- |
+| `library_assistant.jpg` | Landing-page hero photo and login-page artwork. |
+| `logo.jpg` | Edu Library mark in the site header and browser favicon. |
+| `student.jpg` | Hero image in welcome-guide and opted-in promotional emails. |
+| `assets/welcome-catalog-preview.png` | Illustrative catalog mockup included in the welcome guide. |
+| `assets/welcome-dashboard-preview.png` | Illustrative student-dashboard mockup included in the welcome guide. |
+| `cat.jpg.png`, `mouse.jpg` | Present in the project root but not referenced by the current page or email templates. |
+
+The welcome-guide images are mockups, not screenshots of a live student account or the current catalog data. Update them if the portal layout changes. Email images are linked using `APP_BASE_URL`, so recipients need a stable, publicly reachable HTTPS address to view them; localhost and temporary tunnels are unsuitable for production.
+
+The repository does not currently record the source or license for each photograph or illustration. Before redistributing or deploying, confirm that you have permission to use every image, and add attribution where its license requires it. Do not include identifiable student photos without the necessary consent.
+
+### Welcome-guide image previews
+
+![Illustrative Edu Library catalog preview](assets/welcome-catalog-preview.png)
+
+![Illustrative Edu Library student dashboard preview](assets/welcome-dashboard-preview.png)
+
 ## Configure Brevo email
 
 1. Create a Brevo account and verify the sender/domain you intend to use.
