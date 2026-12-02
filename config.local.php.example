@@ -1,0 +1,17 @@
+<?php
+return array (
+  'DB_HOST' => '127.0.0.1',
+  'DB_NAME' => 'edu_library',
+  'DB_USER' => 'root',
+  'DB_PASSWORD' => '',
+  'APP_BASE_URL' => 'https://your-public-host/php-login%20page',
+  'SUPPORT_EMAIL' => 'Edulibrary@biz.com',
+  'BREVO_API_KEY' => '',
+  'BREVO_SENDER_EMAIL' => 'nymixbusinesmanagementplatform@gmail.com',
+  'BREVO_SENDER_NAME' => 'Edu Library',
+  'GEMINI_API_KEY' => '',
+  'GEMINI_MODEL' => 'gemini-3.5-flash-lite',
+  'PAYSTACK_SECRET_KEY' => '',
+  'PAYSTACK_WEBHOOK_SECRET' => '',
+  'SUBSCRIPTION_PRICE_KES' => '3000',
+);
