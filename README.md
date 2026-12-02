@@ -60,6 +60,177 @@ Sign in, choose a catalog title marked available, and submit a request. It remai
 
 Staff can update a title’s copy count, but cannot reduce it below the number already checked out. Administrators can use **Staff → Payments** to review Paystack transactions and grant a student three complimentary days of Gemini revision access. A grant extends an active subscription or starts access immediately for an inactive/expired account; it never creates or changes a Paystack payment. The administrator must enter a reason, and the student, administrator, reason, and access dates are recorded. Administrators can use **Reports** for popular titles, overdue loans, confirmed subscription totals, and the staff activity history.
 
+## Database model and ERDs
+
+The diagrams below describe the fresh-install schema in `schema.sql`. They show the foreign-key relationships and the fields most useful when understanding the application; refer to the SQL file for complete column definitions, indexes, defaults, and delete rules. GitHub renders these Mermaid diagrams in the README.
+
+### Accounts, catalog, and circulation
+
+```mermaid
+erDiagram
+    USERS {
+        int id PK
+        string full_name
+        string username UK
+        string email UK
+        string role
+    }
+    BOOKS {
+        int id PK
+        string title
+        string author
+        string category
+        int total_copies
+    }
+    LOANS {
+        int id PK
+        int user_id FK
+        int book_id FK
+        string status
+        datetime requested_at
+        datetime due_at
+        datetime returned_at
+    }
+    LOAN_REMINDERS {
+        int id PK
+        int loan_id FK
+        string reminder_type
+        string status
+        datetime sent_at
+    }
+
+    USERS ||--o{ LOANS : requests
+    BOOKS ||--o{ LOANS : is_borrowed_in
+    LOANS ||--o{ LOAN_REMINDERS : schedules
+```
+
+Each loan belongs to one student and one book. A loan can have due-soon and overdue reminder records; the database allows at most one record of each reminder type per loan.
+
+### Support, subscriptions, and payments
+
+```mermaid
+erDiagram
+    USERS {
+        int id PK
+        string role
+        string email
+    }
+    SUPPORT_TICKETS {
+        int id PK
+        int user_id FK
+        int handled_by FK
+        string status
+        string subject
+        datetime created_at
+    }
+    SUPPORT_AI_USAGE {
+        int id PK
+        int user_id FK
+        datetime created_at
+    }
+    SUBSCRIPTIONS {
+        int user_id PK, FK
+        string status
+        string provider
+        int amount_kes
+        datetime starts_at
+        datetime ends_at
+    }
+    SUBSCRIPTION_GRANTS {
+        int id PK
+        int student_id FK
+        int granted_by FK
+        int grace_days
+        string reason
+        datetime new_ends_at
+    }
+    PAYSTACK_TRANSACTIONS {
+        int id PK
+        int user_id FK
+        string reference UK
+        string gateway_transaction_id UK
+        int amount_kes
+        string status
+    }
+    PAYMENT_REVIEWS {
+        int id PK
+        int transaction_id FK
+        int reviewed_by FK
+        string status
+        datetime reviewed_at
+    }
+
+    USERS ||--o{ SUPPORT_TICKETS : opens
+    USERS o|--o{ SUPPORT_TICKETS : handles
+    USERS ||--o{ SUPPORT_AI_USAGE : uses_support_ai
+    USERS ||--o| SUBSCRIPTIONS : has_access
+    USERS ||--o{ SUBSCRIPTION_GRANTS : receives
+    USERS o|--o{ SUBSCRIPTION_GRANTS : grants
+    USERS ||--o{ PAYSTACK_TRANSACTIONS : pays
+    PAYSTACK_TRANSACTIONS ||--o| PAYMENT_REVIEWS : may_have
+    USERS o|--o{ PAYMENT_REVIEWS : reviews
+```
+
+`subscriptions` stores each user’s current access window, while `paystack_transactions` keeps the payment record. A complimentary grant is separately audited in `subscription_grants`; it does not create a transaction. Payment reviews are internal review notes and do not alter payment status or issue refunds.
+
+### Account delivery, study usage, and staff activity
+
+```mermaid
+erDiagram
+    USERS {
+        int id PK
+        string role
+        boolean marketing_opt_in
+    }
+    PASSWORD_RESETS {
+        int id PK
+        int user_id FK
+        string token_hash UK
+        datetime expires_at
+        datetime used_at
+    }
+    WELCOME_GUIDE_DELIVERIES {
+        int user_id PK, FK
+        string status
+        int attempts
+        datetime attempted_at
+        datetime sent_at
+    }
+    GEMINI_USAGE {
+        int id PK
+        int user_id FK
+        datetime created_at
+    }
+    STAFF_ACTIVITY {
+        int id PK
+        int actor_id FK
+        string action
+        string summary
+        datetime created_at
+    }
+    PROMO_CAMPAIGNS {
+        int id PK
+        date campaign_date UK
+        string subject
+    }
+    PROMO_DELIVERIES {
+        int id PK
+        int campaign_id FK
+        int user_id FK
+        string status
+        datetime sent_at
+    }
+
+    USERS ||--o{ PASSWORD_RESETS : requests
+    USERS ||--o| WELCOME_GUIDE_DELIVERIES : tracks
+    USERS ||--o{ GEMINI_USAGE : records
+    USERS o|--o{ STAFF_ACTIVITY : performs
+    PROMO_CAMPAIGNS ||--o{ PROMO_DELIVERIES : sends
+    USERS ||--o{ PROMO_DELIVERIES : receives
+```
+
+Promotional deliveries are recorded per campaign and recipient, and only opted-in users are eligible. Support-chat limits are recorded separately in `support_ai_usage`; the diagram above shows `gemini_usage`, which tracks revision analyses.
+
 ## Configure Brevo email
 
 1. Create a Brevo account and verify the sender/domain you intend to use.
